@@ -67,4 +67,3 @@ app_ref=ref('app-target','Gmail Desktop.app'); test_ref=ref('test-target','Gmail
 <AnalyzeAction buildConfiguration="Debug"/><ArchiveAction buildConfiguration="Release" revealArchiveInOrganizer="YES"/>
 </Scheme>''')
 print('Generated GmailDesktop.xcodeproj')
-

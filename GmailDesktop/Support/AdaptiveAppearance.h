@@ -7,4 +7,3 @@ NS_ASSUME_NONNULL_BEGIN
 + (BOOL)applyToPreferences:(WKPreferences *)preferences enabled:(BOOL)enabled NS_SWIFT_NAME(apply(to:enabled:));
 @end
 NS_ASSUME_NONNULL_END
-

@@ -130,4 +130,3 @@ final class DownloadManager: NSObject, WKDownloadDelegate {
         return candidate
     }
 }
-

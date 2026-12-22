@@ -96,4 +96,3 @@ struct MenuBarContent: View {
         Button("Quit Gmail Desktop") { NSApp.terminate(nil) }.keyboardShortcut("q")
     }
 }
-

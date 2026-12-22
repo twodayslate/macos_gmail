@@ -70,4 +70,3 @@ nonisolated struct MailAccount: Identifiable, Codable, Equatable {
     var name: String
     init(id: UUID = UUID(), name: String) { self.id = id; self.name = name }
 }
-

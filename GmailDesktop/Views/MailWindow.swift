@@ -151,4 +151,3 @@ struct FindView: View {
         }.padding().frame(width: 360).onAppear { focused = true }
     }
 }
-

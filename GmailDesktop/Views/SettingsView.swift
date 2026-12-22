@@ -180,4 +180,3 @@ private struct DownloadSettings: View {
         }.formStyle(.grouped)
     }
 }
-

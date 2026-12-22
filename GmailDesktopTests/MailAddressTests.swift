@@ -42,4 +42,3 @@ final class MailAddressTests: XCTestCase {
         XCTAssertTrue(address.composeURL.absoluteString.contains("view=cm"))
     }
 }
-

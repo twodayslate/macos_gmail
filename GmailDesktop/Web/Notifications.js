@@ -30,4 +30,3 @@
     }
     Object.defineProperty(window, 'Notification', { value: DesktopNotification, configurable: true });
 })();
-

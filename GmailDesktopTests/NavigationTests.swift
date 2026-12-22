@@ -29,4 +29,3 @@ final class NavigationTests: XCTestCase {
         XCTAssertEqual(NavigationPolicy.safeFilename("Quarterly Report.pdf"), "Quarterly Report.pdf")
     }
 }
-

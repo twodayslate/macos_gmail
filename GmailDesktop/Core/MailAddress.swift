@@ -90,4 +90,3 @@ nonisolated enum NavigationPolicy {
         return clean.isEmpty || clean == "." || clean == ".." ? "Download" : clean
     }
 }
-

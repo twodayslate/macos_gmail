@@ -156,4 +156,3 @@ final class AppModel {
         defaults.set(try? JSONEncoder().encode(accounts), forKey: "accounts")
     }
 }
-

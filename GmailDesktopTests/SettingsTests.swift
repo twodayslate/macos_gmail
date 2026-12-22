@@ -32,4 +32,3 @@ import XCTest
         XCTAssertEqual(restored, account)
     }
 }
-
