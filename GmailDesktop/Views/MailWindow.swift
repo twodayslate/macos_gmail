@@ -18,6 +18,7 @@ struct MailWindow: View {
             .sheet(isPresented: $model.showingAddAccount) { AddAccountView(model: model) }
             .sheet(isPresented: $model.showingDownloads) { DownloadsView(manager: model.downloads) }
             .sheet(isPresented: $model.showingShortcuts) { ShortcutsView() }
+            .sheet(isPresented: $model.showingPasswordHelp, onDismiss: model.restoreSignInFocus) { PasswordHelpView() }
             .popover(isPresented: $model.showingFind) { FindView(session: model.activeSession) }
             .alert("Gmail Desktop", isPresented: Binding(get: { model.errorMessage != nil }, set: { if !$0 { model.errorMessage = nil } })) {
                 Button("OK", role: .cancel) { model.errorMessage = nil }
@@ -84,6 +85,10 @@ struct MailToolbar: ToolbarContent {
             AccountMenu(model: model)
         }
         ToolbarItemGroup(placement: .primaryAction) {
+            if model.activeSession?.isShowingGoogleSignIn == true {
+                Button { model.showPasswordHelp() } label: { Label("1Password Login", systemImage: "key") }
+                    .help("Sign in with 1Password").accessibilityIdentifier("passwordHelpButton")
+            }
             Button { model.compose() } label: { Label("New Message", systemImage: "square.and.pencil") }
                 .help("New Message (⌘N)").accessibilityIdentifier("composeButton")
             Button { model.toggleAdaptiveDarkMode() } label: {

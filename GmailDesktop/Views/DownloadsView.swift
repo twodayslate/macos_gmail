@@ -64,11 +64,14 @@ struct ShortcutsView: View {
                 ShortcutRow(title: "Adaptive Dark Mode", keys: "⇧⌘D")
                 ShortcutRow(title: "Downloads", keys: "⇧⌘J")
                 ShortcutRow(title: "Zoom In / Out / Reset", keys: "⌘+ / ⌘− / ⌘0")
+                ShortcutRow(title: "1Password Universal Autofill", keys: "⌘\\")
             }
             Divider()
             Text("Gmail’s own shortcuts, including j/k navigation, e to archive, and r to reply, work when you enable Keyboard shortcuts in Gmail Settings → General.")
                 .font(.caption).foregroundStyle(.secondary)
             Link("Gmail’s Keyboard Shortcut Reference", destination: URL(string: "https://support.google.com/mail/answer/6594")!)
+            Text("The Autofill shortcut belongs to 1Password for Mac and can be customized in 1Password settings.")
+                .font(.caption).foregroundStyle(.secondary)
         }.padding(24).frame(width: 540)
     }
 }

@@ -11,6 +11,7 @@ A native macOS shell for Gmail, built with SwiftUI and WebKit for **macOS 27.3 /
 - Menu bar access, Dock visibility, total unread badge, launch at login, and native notifications while running.
 - Attachment uploads, downloads with a save panel or preferred folder, progress, cancellation, and reveal in Finder.
 - Gmail sign-in popups and system camera/microphone permission prompts for Gmail/Meet.
+- 1Password Universal Autofill guidance and Google sign-in focus restoration. Use the 1Password Mac app’s ⌘\\ shortcut; see [1Password setup and limitations](docs/1PASSWORD.md).
 
 App lock and window opacity controls are intentionally omitted.
 
@@ -54,6 +55,7 @@ open 'build/Build/Products/Debug/Gmail Desktop.app' --args --demo
 | Downloads | ⇧⌘J |
 | Print | ⌘P |
 | Shortcut reference | ⇧⌘/ |
+| 1Password Universal Autofill (handled by 1Password for Mac) | ⌘\\ |
 
 Enable Gmail’s **Settings → See all settings → General → Keyboard shortcuts** for Gmail’s own shortcuts such as `j`, `k`, `e`, and `r`.
 

@@ -13,6 +13,7 @@ final class MailSession: NSObject, WKNavigationDelegate, WKUIDelegate, NSWindowD
     var canGoForward = false
     var errorMessage: String?
     var unreadCount = 0
+    var currentURL: URL?
     @ObservationIgnored weak var model: AppModel?
     @ObservationIgnored private var observations: [NSKeyValueObservation] = []
     @ObservationIgnored private var popupWindows: [NSWindow] = []
@@ -50,6 +51,9 @@ final class MailSession: NSObject, WKNavigationDelegate, WKUIDelegate, NSWindowD
         }
 
         observations = [
+            webView.observe(\.url, options: [.new]) { [weak self] _, _ in
+                Task { @MainActor in self?.currentURL = self?.webView.url }
+            },
             webView.observe(\.title, options: [.new]) { [weak self] _, _ in
                 Task { @MainActor in self?.title = self?.webView.title ?? "Gmail" }
             },
@@ -83,6 +87,15 @@ final class MailSession: NSObject, WKNavigationDelegate, WKUIDelegate, NSWindowD
                 popup.pageZoom = settings.zoom
             }
         }
+    }
+
+    var isShowingGoogleSignIn: Bool { LoginSupport.isGoogleSignIn(currentURL) }
+
+    var signInWebView: WKWebView? {
+        if let window = popupWindows.first(where: \.isKeyWindow),
+           let popup = window.contentView?.subviews.compactMap({ $0 as? WKWebView }).first,
+           LoginSupport.isGoogleSignIn(popup.url) { return popup }
+        return LoginSupport.isGoogleSignIn(webView.url) ? webView : nil
     }
 
     func go(to mailbox: Mailbox) {

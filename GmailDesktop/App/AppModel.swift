@@ -18,12 +18,14 @@ final class AppModel {
     var showingDownloads = false
     var showingFind = false
     var showingShortcuts = false
+    var showingPasswordHelp = false
     var loginItemEnabled = false
     var isDefaultMailClient = false
     @ObservationIgnored weak var mainWindow: NSWindow?
     @ObservationIgnored var openMailWindow: (() -> Void)?
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private var started = false
+    @ObservationIgnored private weak var passwordHelpTarget: WKWebView?
 
     init() {
         isDemo = ProcessInfo.processInfo.arguments.contains("--demo") ||
@@ -101,6 +103,19 @@ final class AppModel {
         NSApp.activate(ignoringOtherApps: true)
         if let mainWindow { mainWindow.makeKeyAndOrderFront(nil) }
         else { openMailWindow?() }
+    }
+    func showPasswordHelp() {
+        let targets = sessions.values.compactMap(\.signInWebView)
+        passwordHelpTarget = targets.first(where: { $0.window?.isKeyWindow == true }) ?? activeSession?.signInWebView
+        showMainWindow()
+        showingPasswordHelp = true
+    }
+    func restoreSignInFocus() {
+        guard let target = passwordHelpTarget else { return }
+        passwordHelpTarget = nil
+        target.window?.makeKeyAndOrderFront(nil)
+        target.window?.makeFirstResponder(target)
+        Task { await LoginSupport.focusSignInField(in: target) }
     }
     func unreadChanged(accountID: UUID, previous: Int, count: Int) {
         updateBadge()

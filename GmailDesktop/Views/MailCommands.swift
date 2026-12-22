@@ -54,6 +54,8 @@ struct MailCommands: Commands {
             Divider()
             Button("Add Account…") { model.showingAddAccount = true }
             Button("Gmail Settings…") { model.activeSession?.load(URL(string: "https://mail.google.com/mail/u/0/#settings/general")!) }
+            Divider()
+            Button("1Password Login…") { model.showPasswordHelp() }
         }
         CommandGroup(replacing: .printItem) {
             Button("Print…") { model.activeSession?.printPage() }.keyboardShortcut("p")
@@ -62,6 +64,7 @@ struct MailCommands: Commands {
             Button("Keyboard Shortcuts…") { model.showMainWindow(); model.showingShortcuts = true }
                 .keyboardShortcut("/", modifiers: [.command, .shift])
             Link("Gmail Help", destination: URL(string: "https://support.google.com/mail/")!)
+            Button("Sign in with 1Password…") { model.showPasswordHelp() }
         }
     }
 }
