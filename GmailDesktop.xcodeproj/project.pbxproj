@@ -1,0 +1,283 @@
+// !$*UTF8*$!
+{
+"archiveVersion" = "1";
+"classes" = {
+
+};
+"objectVersion" = "77";
+"objects" = {
+"4E783A9E10D2A8ABA38CD11C" = {
+"isa" = "PBXFileReference";
+"explicitFileType" = "wrapper.application";
+"path" = "Gmail Desktop.app";
+"sourceTree" = "BUILT_PRODUCTS_DIR";
+};
+"6C7CCDEB3609F1FAA874E941" = {
+"isa" = "PBXFileReference";
+"explicitFileType" = "wrapper.cfbundle";
+"path" = "GmailDesktopTests.xctest";
+"sourceTree" = "BUILT_PRODUCTS_DIR";
+};
+"277EF9D2908DE87D83B8FECE" = {
+"isa" = "PBXFileReference";
+"lastKnownFileType" = "text.xcconfig";
+"path" = "Configuration/App.xcconfig";
+"sourceTree" = "<group>";
+};
+"ACB4E7B3F603B4DED83B3B5F" = {
+"isa" = "PBXFileSystemSynchronizedBuildFileExceptionSet";
+"membershipExceptions" = ("Info.plist", "GmailDesktop.entitlements", "Support/GmailDesktop-Bridging-Header.h");
+"target" = "F75109BEB4DD8800DA6B45F8";
+};
+"3C3B0F03DC089F93B8457928" = {
+"isa" = "PBXFileSystemSynchronizedRootGroup";
+"exceptions" = ("ACB4E7B3F603B4DED83B3B5F");
+"explicitFileTypes" = {
+
+};
+"explicitFolders" = ();
+"path" = "GmailDesktop";
+"sourceTree" = "<group>";
+};
+"E717C295FF9827DFF805D88B" = {
+"isa" = "PBXFileSystemSynchronizedRootGroup";
+"explicitFileTypes" = {
+
+};
+"explicitFolders" = ();
+"path" = "GmailDesktopTests";
+"sourceTree" = "<group>";
+};
+"FBDC4F23F93125BBEEAE800C" = {
+"isa" = "PBXGroup";
+"children" = ("4E783A9E10D2A8ABA38CD11C", "6C7CCDEB3609F1FAA874E941");
+"name" = "Products";
+"sourceTree" = "<group>";
+};
+"42944EBC669F21BC22392EB5" = {
+"isa" = "PBXGroup";
+"children" = ("3C3B0F03DC089F93B8457928", "E717C295FF9827DFF805D88B", "277EF9D2908DE87D83B8FECE", "FBDC4F23F93125BBEEAE800C");
+"sourceTree" = "<group>";
+};
+"E9B2E96ABC5F6856F2BE79CF" = {
+"isa" = "XCBuildConfiguration";
+"buildSettings" = {
+"PRODUCT_MODULE_NAME" = "GmailDesktop";
+"GENERATE_INFOPLIST_FILE" = "NO";
+"SWIFT_OPTIMIZATION_LEVEL" = "-Onone";
+"DEBUG_INFORMATION_FORMAT" = "dwarf";
+"ENABLE_TESTABILITY" = "YES";
+"SWIFT_ACTIVE_COMPILATION_CONDITIONS" = "$(inherited) DEBUG";
+};
+"name" = "Debug";
+"baseConfigurationReference" = "277EF9D2908DE87D83B8FECE";
+};
+"5A8C91857F674E16E2724F47" = {
+"isa" = "XCBuildConfiguration";
+"buildSettings" = {
+"PRODUCT_MODULE_NAME" = "GmailDesktop";
+"GENERATE_INFOPLIST_FILE" = "NO";
+"SWIFT_OPTIMIZATION_LEVEL" = "-O";
+"DEBUG_INFORMATION_FORMAT" = "dwarf-with-dsym";
+"ENABLE_TESTABILITY" = "NO";
+};
+"name" = "Release";
+"baseConfigurationReference" = "277EF9D2908DE87D83B8FECE";
+};
+"3ADB3100893F0122E432328D" = {
+"isa" = "XCConfigurationList";
+"buildConfigurations" = ("E9B2E96ABC5F6856F2BE79CF", "5A8C91857F674E16E2724F47");
+"defaultConfigurationIsVisible" = "0";
+"defaultConfigurationName" = "Release";
+};
+"FCB48D8F88BCDB0ED9FADFD7" = {
+"isa" = "XCBuildConfiguration";
+"buildSettings" = {
+"PRODUCT_BUNDLE_IDENTIFIER" = "com.twodayslate.GmailDesktopTests";
+"PRODUCT_NAME" = "$(TARGET_NAME)";
+"GENERATE_INFOPLIST_FILE" = "YES";
+"TEST_HOST" = "$(BUILT_PRODUCTS_DIR)/Gmail Desktop.app/Contents/MacOS/Gmail Desktop";
+"BUNDLE_LOADER" = "$(TEST_HOST)";
+"SWIFT_VERSION" = "6.0";
+"MACOSX_DEPLOYMENT_TARGET" = "27.3";
+"SWIFT_OBJC_BRIDGING_HEADER" = "GmailDesktop/Support/GmailDesktop-Bridging-Header.h";
+"ENABLE_HARDENED_RUNTIME" = "YES";
+"CODE_SIGN_STYLE" = "Automatic";
+"ENABLE_PRIVATE_ADAPTIVE_DARK_MODE" = "1";
+"SWIFT_ACTIVE_COMPILATION_CONDITIONS" = "$(inherited) ADAPTIVE_MODE_$(ENABLE_PRIVATE_ADAPTIVE_DARK_MODE) DEBUG";
+"SWIFT_OPTIMIZATION_LEVEL" = "-Onone";
+"DEBUG_INFORMATION_FORMAT" = "dwarf";
+"ENABLE_TESTABILITY" = "YES";
+};
+"name" = "Debug";
+};
+"942EEBBACD6C88CAE7F29B29" = {
+"isa" = "XCBuildConfiguration";
+"buildSettings" = {
+"PRODUCT_BUNDLE_IDENTIFIER" = "com.twodayslate.GmailDesktopTests";
+"PRODUCT_NAME" = "$(TARGET_NAME)";
+"GENERATE_INFOPLIST_FILE" = "YES";
+"TEST_HOST" = "$(BUILT_PRODUCTS_DIR)/Gmail Desktop.app/Contents/MacOS/Gmail Desktop";
+"BUNDLE_LOADER" = "$(TEST_HOST)";
+"SWIFT_VERSION" = "6.0";
+"MACOSX_DEPLOYMENT_TARGET" = "27.3";
+"SWIFT_OBJC_BRIDGING_HEADER" = "GmailDesktop/Support/GmailDesktop-Bridging-Header.h";
+"ENABLE_HARDENED_RUNTIME" = "YES";
+"CODE_SIGN_STYLE" = "Automatic";
+"ENABLE_PRIVATE_ADAPTIVE_DARK_MODE" = "1";
+"SWIFT_ACTIVE_COMPILATION_CONDITIONS" = "$(inherited) ADAPTIVE_MODE_$(ENABLE_PRIVATE_ADAPTIVE_DARK_MODE)";
+"SWIFT_OPTIMIZATION_LEVEL" = "-O";
+"DEBUG_INFORMATION_FORMAT" = "dwarf-with-dsym";
+"ENABLE_TESTABILITY" = "NO";
+};
+"name" = "Release";
+};
+"57950A58A4374066B2AF45DD" = {
+"isa" = "XCConfigurationList";
+"buildConfigurations" = ("FCB48D8F88BCDB0ED9FADFD7", "942EEBBACD6C88CAE7F29B29");
+"defaultConfigurationIsVisible" = "0";
+"defaultConfigurationName" = "Release";
+};
+"7E85D4A68785761E1DBB22D8" = {
+"isa" = "PBXContainerItemProxy";
+"containerPortal" = "98F54143AB4E86B28C3AFEE0";
+"proxyType" = "1";
+"remoteGlobalIDString" = "F75109BEB4DD8800DA6B45F8";
+"remoteInfo" = "GmailDesktop";
+};
+"BAE932EF166B50AB877FDC6F" = {
+"isa" = "PBXTargetDependency";
+"target" = "F75109BEB4DD8800DA6B45F8";
+"targetProxy" = "7E85D4A68785761E1DBB22D8";
+};
+"2D764CD838DB39F040AA7EC4" = {
+"isa" = "PBXSourcesBuildPhase";
+"buildActionMask" = "2147483647";
+"files" = ();
+"runOnlyForDeploymentPostprocessing" = "0";
+};
+"12384B5908BE5FE5B3301CEE" = {
+"isa" = "PBXFrameworksBuildPhase";
+"buildActionMask" = "2147483647";
+"files" = ();
+"runOnlyForDeploymentPostprocessing" = "0";
+};
+"06F5DC629BD46AAFD46564D1" = {
+"isa" = "PBXResourcesBuildPhase";
+"buildActionMask" = "2147483647";
+"files" = ();
+"runOnlyForDeploymentPostprocessing" = "0";
+};
+"F75109BEB4DD8800DA6B45F8" = {
+"isa" = "PBXNativeTarget";
+"buildConfigurationList" = "3ADB3100893F0122E432328D";
+"buildPhases" = ("2D764CD838DB39F040AA7EC4", "12384B5908BE5FE5B3301CEE", "06F5DC629BD46AAFD46564D1");
+"buildRules" = ();
+"dependencies" = ();
+"fileSystemSynchronizedGroups" = ("3C3B0F03DC089F93B8457928");
+"name" = "GmailDesktop";
+"productName" = "Gmail Desktop";
+"productReference" = "4E783A9E10D2A8ABA38CD11C";
+"productType" = "com.apple.product-type.application";
+};
+"9F3002A5D69B22D357A58AA9" = {
+"isa" = "PBXSourcesBuildPhase";
+"buildActionMask" = "2147483647";
+"files" = ();
+"runOnlyForDeploymentPostprocessing" = "0";
+};
+"99C7943D90D870A50ADE9160" = {
+"isa" = "PBXFrameworksBuildPhase";
+"buildActionMask" = "2147483647";
+"files" = ();
+"runOnlyForDeploymentPostprocessing" = "0";
+};
+"C584AE92222380FB29B6223F" = {
+"isa" = "PBXResourcesBuildPhase";
+"buildActionMask" = "2147483647";
+"files" = ();
+"runOnlyForDeploymentPostprocessing" = "0";
+};
+"C062A5A4A7F4F37DD90F54CB" = {
+"isa" = "PBXNativeTarget";
+"buildConfigurationList" = "57950A58A4374066B2AF45DD";
+"buildPhases" = ("9F3002A5D69B22D357A58AA9", "99C7943D90D870A50ADE9160", "C584AE92222380FB29B6223F");
+"buildRules" = ();
+"dependencies" = ("BAE932EF166B50AB877FDC6F");
+"fileSystemSynchronizedGroups" = ("E717C295FF9827DFF805D88B");
+"name" = "GmailDesktopTests";
+"productName" = "GmailDesktopTests";
+"productReference" = "6C7CCDEB3609F1FAA874E941";
+"productType" = "com.apple.product-type.bundle.unit-test";
+};
+"89E1FD6268CC0F221A2BE178" = {
+"isa" = "XCBuildConfiguration";
+"buildSettings" = {
+"SDKROOT" = "macosx";
+"CLANG_ENABLE_MODULES" = "YES";
+"CLANG_ENABLE_OBJC_ARC" = "YES";
+"GCC_C_LANGUAGE_STANDARD" = "gnu17";
+"CLANG_WARN_DOCUMENTATION_COMMENTS" = "YES";
+"SWIFT_STRICT_CONCURRENCY" = "complete";
+"ENABLE_USER_SCRIPT_SANDBOXING" = "YES";
+"ALWAYS_SEARCH_USER_PATHS" = "NO";
+"SWIFT_OPTIMIZATION_LEVEL" = "-Onone";
+"DEBUG_INFORMATION_FORMAT" = "dwarf";
+"ENABLE_TESTABILITY" = "YES";
+"SWIFT_ACTIVE_COMPILATION_CONDITIONS" = "$(inherited) DEBUG";
+};
+"name" = "Debug";
+};
+"E6DE6C99132752C914FEF632" = {
+"isa" = "XCBuildConfiguration";
+"buildSettings" = {
+"SDKROOT" = "macosx";
+"CLANG_ENABLE_MODULES" = "YES";
+"CLANG_ENABLE_OBJC_ARC" = "YES";
+"GCC_C_LANGUAGE_STANDARD" = "gnu17";
+"CLANG_WARN_DOCUMENTATION_COMMENTS" = "YES";
+"SWIFT_STRICT_CONCURRENCY" = "complete";
+"ENABLE_USER_SCRIPT_SANDBOXING" = "YES";
+"ALWAYS_SEARCH_USER_PATHS" = "NO";
+"SWIFT_OPTIMIZATION_LEVEL" = "-O";
+"DEBUG_INFORMATION_FORMAT" = "dwarf-with-dsym";
+"ENABLE_TESTABILITY" = "NO";
+};
+"name" = "Release";
+};
+"FBD3510CED826C9DAA696E48" = {
+"isa" = "XCConfigurationList";
+"buildConfigurations" = ("89E1FD6268CC0F221A2BE178", "E6DE6C99132752C914FEF632");
+"defaultConfigurationIsVisible" = "0";
+"defaultConfigurationName" = "Release";
+};
+"98F54143AB4E86B28C3AFEE0" = {
+"isa" = "PBXProject";
+"attributes" = {
+"BuildIndependentTargetsInParallel" = "YES";
+"LastUpgradeCheck" = "2730";
+"TargetAttributes" = {
+"F75109BEB4DD8800DA6B45F8" = {
+"CreatedOnToolsVersion" = "27.3";
+};
+"C062A5A4A7F4F37DD90F54CB" = {
+"CreatedOnToolsVersion" = "27.3";
+"TestTargetID" = "F75109BEB4DD8800DA6B45F8";
+};
+};
+};
+"buildConfigurationList" = "FBD3510CED826C9DAA696E48";
+"compatibilityVersion" = "Xcode 16.0";
+"developmentRegion" = "en";
+"hasScannedForEncodings" = "0";
+"knownRegions" = ("en", "Base");
+"mainGroup" = "42944EBC669F21BC22392EB5";
+"preferredProjectObjectVersion" = "77";
+"productRefGroup" = "FBDC4F23F93125BBEEAE800C";
+"projectDirPath" = "";
+"projectRoot" = "";
+"targets" = ("F75109BEB4DD8800DA6B45F8", "C062A5A4A7F4F37DD90F54CB");
+};
+};
+"rootObject" = "98F54143AB4E86B28C3AFEE0";
+}
