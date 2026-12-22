@@ -2,7 +2,7 @@
 
 This is a draft for the developer to adapt before submission. It is not a claim of App Store eligibility.
 
-The developer's current direction is direct distribution. The `GmailDesktopDirect` scheme requests the private `com.apple.private.can-load-any-content-blocker` entitlement for Safari-extension native messaging. The current team cannot provision that capability, so this scheme has not produced a runnable native-host release. The standard scheme omits that entitlement. The discussion below remains relevant only if App Store submission is reconsidered.
+The developer’s current direction is direct distribution. The `GmailDesktopDirect` scheme is unsandboxed with Hardened Runtime and uses public native-messaging delegates plus the installed 1Password stdio helper. It requests no private Safari native-host entitlement. The standard scheme remains sandboxed and does not launch that helper. The discussion below remains relevant if App Store submission is reconsidered.
 
 ## Private API disclosure
 
@@ -27,7 +27,7 @@ The disabled variant excludes the private preference and reports its absence in 
 - Add Account creates a separate WebKit data store. Removing an account requires confirmation and clears its local website data.
 - Notifications, launch at login, and preferred download folders require a user action. Camera/microphone access uses macOS and WebKit prompts when requested by Gmail/Meet.
 - No app lock or opacity setting is included.
-- Settings → Extensions can load the installed 1Password for Safari web extension using public `WKWebExtension` / `WKWebExtensionController` APIs. Required permissions are granted only after the user enables it. Its popup, background, content scripts, and native messages are managed by WebKit. The original signed `.appex` is used without copying or re-signing it; it is not part of this app's distribution. When absent, the install button opens the official Mac App Store listing. Apple/1Password installation, account, and trust prompts remain with their respective apps. Independently assess extension hosting and its installation flow for the intended distribution channel.
+- Settings → Extensions downloads the original 1Password browser-extension ZIP from its official Mozilla Add-ons listing after user action, checking published metadata/hash and package ID/version. Public WebKit APIs load its web files. In the direct build, public native-messaging delegates forward opaque JSON to the original vendor-signed desktop helper via standard stdio; no Safari `.appex` is loaded. Required permissions are granted after enabling the extension, and optional permissions retain prompts. 1Password account/trust decisions remain in 1Password. Independently assess downloaded extension code and native messaging for the intended distribution channel.
 
 ## Before distribution
 

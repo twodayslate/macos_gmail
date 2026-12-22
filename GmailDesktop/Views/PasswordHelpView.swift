@@ -30,7 +30,7 @@ struct ExtensionSettings: View {
     let model: AppModel
     var body: some View {
         Form {
-            Section("1Password for Safari") { ExtensionSetup(model: model) }
+            Section("1Password Browser Extension") { ExtensionSetup(model: model) }
         }
         .formStyle(.grouped)
         .task { if !model.isDemo { await model.safariExtension.refresh() } }
@@ -47,25 +47,30 @@ private struct ExtensionSetup: View {
                 Toggle("Enable 1Password in Gmail Desktop", isOn: $manager.isEnabled)
                     .disabled(model.isDemo)
                     .accessibilityIdentifier("enableOnePasswordExtension")
-                Text("Allow 1Password to read and change websites opened here and connect to 1Password for Mac. Its settings and sign-in are separate from Safari.")
+                Text("Allow 1Password to read and change websites opened here and connect to 1Password for Mac. Extension settings are separate from Safari.")
                     .font(.caption).foregroundStyle(.secondary)
                 if model.activeSession?.extensionHost.isLoaded == true {
                     Label("Extension loaded", systemImage: "puzzlepiece.extension.fill").foregroundStyle(.secondary)
-                    Text("Use the key button in the toolbar to open 1Password. Finish any sign-in or unlock steps in the extension.")
+                    Text("Use the key button in the toolbar to open 1Password.")
                         .font(.callout).foregroundStyle(.secondary)
                 }
             } else {
-                Text("Install 1Password for Safari to get its popup and filling suggestions inside Gmail Desktop.")
-                Button("Install 1Password for Safari…") { manager.openInstaller() }.disabled(model.isDemo)
-                Text("The Mac App Store downloads the official extension. Return here after installation; Gmail Desktop will detect it automatically.")
+                Text("Download the official 1Password browser extension for filling suggestions inside Gmail Desktop.")
+                Button("Download 1Password Extension") { Task { await manager.downloadLatest() } }.disabled(manager.isChecking || model.isDemo)
+                Text("Downloads the original package from Mozilla Add-ons into this app. Requires 1Password for Mac for desktop integration.")
                     .font(.caption).foregroundStyle(.secondary)
             }
-            if let error = manager.errorMessage ?? model.activeSession?.extensionHost.errorMessage {
+            Text("To connect your accounts, install the signed Gmail Desktop app in Applications. In 1Password for Mac, open Settings → Browser → Add Browser and select Gmail Desktop. Then reopen the extension. Only authorize the app if you trust it with your vault data.")
+                .font(.callout).foregroundStyle(.secondary)
+            Link("Connect an Additional Browser", destination: URL(string: "https://support.1password.com/additional-browsers/")!)
+            if let error = manager.errorMessage ?? model.activeSession?.extensionHost.nativeMessagingError ?? model.activeSession?.extensionHost.errorMessage {
                 Label(error, systemImage: "exclamationmark.triangle").font(.callout).foregroundStyle(.red)
             }
             HStack {
                 Button("Check Again") { Task { await manager.refresh() } }.disabled(manager.isChecking || model.isDemo)
-                Button("Choose Installed App…") { manager.chooseInstalledApplication() }.disabled(model.isDemo)
+                if manager.version != nil {
+                    Button("Update Extension") { Task { await manager.downloadLatest() } }.disabled(manager.isChecking || model.isDemo)
+                }
                 if manager.isChecking { ProgressView().controlSize(.small) }
             }
         }

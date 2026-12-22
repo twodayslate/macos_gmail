@@ -69,7 +69,14 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
                                             withCompletionHandler completionHandler: @escaping @Sendable () -> Void) {
         let accountID = (response.notification.request.content.userInfo["accountID"] as? String).flatMap(UUID.init(uuidString:))
+        let extensionID = (response.notification.request.content.userInfo["extensionProfileID"] as? String).flatMap(UUID.init(uuidString:))
+        let extensionNotificationID = response.notification.request.content.userInfo["extensionNotificationID"] as? String
+        let actionIdentifier = response.actionIdentifier
         Task { @MainActor [weak self] in
+            if let extensionID, let extensionNotificationID {
+                self?.model?.sessions[extensionID]?.extensionHost.extensionNotifications.received(id: extensionNotificationID, action: actionIdentifier)
+                return
+            }
             if let accountID { self?.model?.selectAccount(accountID) }
             self?.model?.showMainWindow()
             self?.model?.activeSession?.go(to: .inbox)

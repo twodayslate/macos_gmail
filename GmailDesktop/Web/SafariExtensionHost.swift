@@ -9,6 +9,7 @@ final class SafariExtensionHost: NSObject, WKWebExtensionControllerDelegate, WKN
     let controller: WKWebExtensionController
     private(set) var context: WKWebExtensionContext?
     private(set) var errorMessage: String?
+    private(set) var nativeMessagingError: String?
     private(set) var actionLabel = String(localized: "1Password")
     private(set) var badge = ""
     @ObservationIgnored weak var popupAnchor: NSView?
@@ -22,18 +23,30 @@ final class SafariExtensionHost: NSObject, WKWebExtensionControllerDelegate, WKN
     @ObservationIgnored private let profileID: UUID
     @ObservationIgnored private var active = false
     @ObservationIgnored private var currentAction: WKWebExtension.Action?
+    @ObservationIgnored private let nativeMessaging: NativeMessagingBridge
+    @ObservationIgnored let extensionNotifications: ExtensionNotifications
 
-    init(profileID: UUID, websiteDataStore: WKWebsiteDataStore, persistent: Bool) {
+    init(profileID: UUID, websiteDataStore: WKWebsiteDataStore, persistent: Bool,
+         nativeHostResolver: @escaping NativeMessagingBridge.Resolver = OnePasswordNativeHost.resolve) {
         self.profileID = profileID
         self.websiteDataStore = websiteDataStore
+        nativeMessaging = NativeMessagingBridge(resolver: nativeHostResolver)
+        extensionNotifications = ExtensionNotifications(profileID: profileID)
         let configuration: WKWebExtensionController.Configuration = persistent ? .init(identifier: profileID) : .nonPersistent()
         configuration.defaultWebsiteDataStore = websiteDataStore
         let viewConfiguration = WKWebViewConfiguration()
         viewConfiguration.websiteDataStore = websiteDataStore
+        extensionNotifications.configure(viewConfiguration)
+        if let url = Bundle.main.url(forResource: "ExtensionNavigation", withExtension: "js"),
+           let script = try? String(contentsOf: url, encoding: .utf8) {
+            viewConfiguration.userContentController.addUserScript(WKUserScript(source: script, injectionTime: .atDocumentStart,
+                                                                               forMainFrameOnly: false, in: .page))
+        }
         configuration.webViewConfiguration = viewConfiguration
         controller = WKWebExtensionController(configuration: configuration)
         super.init()
         controller.delegate = self
+        nativeMessaging.didFail = { [weak self] in self?.nativeMessagingError = $0 }
     }
 
     var isLoaded: Bool { context?.isLoaded == true }
@@ -46,7 +59,9 @@ final class SafariExtensionHost: NSObject, WKWebExtensionControllerDelegate, WKN
         // Stable within this profile; WebKit stores extension data under the
         // controller's account-specific identifier.
         context.uniqueIdentifier = SafariExtensionManager.extensionID
-        context.baseURL = URL(string: "webkit-extension://onepassword-\(profileID.uuidString.lowercased())/")!
+        context.baseURL = URL(string: "webkit-extension://onepassword-browser-\(profileID.uuidString.lowercased())/")!
+        extensionNotifications.allowedOrigin = context.baseURL
+        extensionNotifications.hasManifestPermission = (webExtension.manifest["permissions"] as? [String])?.contains("notifications") == true
         for permission in webExtension.requestedPermissions {
             context.setPermissionStatus(.grantedExplicitly, for: permission)
         }
@@ -58,6 +73,7 @@ final class SafariExtensionHost: NSObject, WKWebExtensionControllerDelegate, WKN
         try controller.load(context)
         self.context = context
         errorMessage = nil
+        nativeMessagingError = nil
         errorObserver = NotificationCenter.default.addObserver(forName: WKWebExtensionContext.errorsDidUpdateNotification,
                                                                object: context, queue: .main) { [weak self] _ in
             Task { @MainActor in self?.refreshErrors() }
@@ -74,6 +90,9 @@ final class SafariExtensionHost: NSObject, WKWebExtensionControllerDelegate, WKN
     }
 
     func unload() {
+        nativeMessaging.stop()
+        extensionNotifications.stop()
+        nativeMessagingError = nil
         currentAction?.closePopup(); currentAction = nil
         if let shortcutMonitor { NSEvent.removeMonitor(shortcutMonitor); self.shortcutMonitor = nil }
         if let errorObserver { NotificationCenter.default.removeObserver(errorObserver); self.errorObserver = nil }
@@ -95,10 +114,13 @@ final class SafariExtensionHost: NSObject, WKWebExtensionControllerDelegate, WKN
     }
 
     @discardableResult
-    func register(_ view: WKWebView, main: Bool = false, extensionPage: Bool = false) -> ExtensionTab {
+    func register(_ view: WKWebView, main: Bool = false, extensionPage: Bool = false,
+                  opener: WKWebView? = nil, initialURL: URL? = nil) -> ExtensionTab {
         if let tab = tabs.first(where: { $0.view === view }) { return tab }
         let tab = ExtensionTab(view: view, host: self, isMain: main)
         tab.isExtensionPage = extensionPage
+        tab.opener = tabs.first { $0.view === opener }
+        tab.initialURL = initialURL
         tabs.append(tab)
         controller.didOpenWindow(tab.extensionWindow)
         controller.didOpenTab(tab)
@@ -192,13 +214,26 @@ final class SafariExtensionHost: NSObject, WKWebExtensionControllerDelegate, WKN
         popover.show(relativeTo: rect, of: anchor, preferredEdge: .minY)
     }
 
-    // Deliberately do not implement sendMessage/connectUsing. WebKit routes
-    // native messaging to the original .appex handler initialized from its Bundle.
-    // No custom vault bridge, Safari identity spoofing, or shared app groups.
+    func webExtensionController(_ controller: WKWebExtensionController, sendMessage message: Any,
+                                toApplicationWithIdentifier applicationIdentifier: String?,
+                                for extensionContext: WKWebExtensionContext, replyHandler: @escaping (Any?, Error?) -> Void) {
+        guard extensionContext === context else {
+            replyHandler(nil, ExtensionSupportError.message("The extension is no longer loaded.")); return
+        }
+        nativeMessaging.send(message, applicationID: applicationIdentifier, reply: replyHandler)
+    }
+
+    func webExtensionController(_ controller: WKWebExtensionController, connectUsing port: WKWebExtension.MessagePort,
+                                for extensionContext: WKWebExtensionContext) async throws {
+        guard extensionContext === context else { throw ExtensionSupportError.message("The extension is no longer loaded.") }
+        do { try nativeMessaging.connect(port) }
+        catch { nativeMessagingError = error.localizedDescription; throw error }
+    }
 
     func webExtensionController(_ controller: WKWebExtensionController, openNewTabUsing configuration: WKWebExtension.TabConfiguration,
                                 for context: WKWebExtensionContext) async throws -> (any WKWebExtensionTab)? {
-        try openTab(configuration.url ?? context.optionsPageURL ?? context.baseURL, active: configuration.shouldBeActive)
+        try openTab(configuration.url ?? context.optionsPageURL ?? context.baseURL, active: configuration.shouldBeActive,
+                    opener: (configuration.parentTab as? ExtensionTab)?.view)
     }
 
     func webExtensionController(_ controller: WKWebExtensionController, openOptionsPageFor context: WKWebExtensionContext) async throws {
@@ -241,19 +276,21 @@ final class SafariExtensionHost: NSObject, WKWebExtensionControllerDelegate, WKN
         return false
     }
 
-    private func openTab(_ url: URL, active: Bool) throws -> ExtensionTab {
+    private func openTab(_ url: URL, active: Bool, opener: WKWebView? = nil) throws -> ExtensionTab {
         guard canLoad(url) else { throw ExtensionSupportError.message(String(localized: "This extension URL is not supported.")) }
         let configuration = controller.extensionContext(for: url)?.webViewConfiguration ?? WKWebViewConfiguration()
         configuration.websiteDataStore = websiteDataStore
         configuration.webExtensionController = controller
         let view = WKWebView(frame: NSRect(x: 0, y: 0, width: 1000, height: 760), configuration: configuration)
-        let tab = showAuxiliaryView(view, active: active, extensionPage: controller.extensionContext(for: url) != nil)
+        let tab = showAuxiliaryView(view, active: active, extensionPage: controller.extensionContext(for: url) != nil,
+                                    opener: opener, initialURL: url)
         view.load(URLRequest(url: url))
         return tab
     }
 
     @discardableResult
-    private func showAuxiliaryView(_ view: WKWebView, active: Bool, extensionPage: Bool) -> ExtensionTab {
+    private func showAuxiliaryView(_ view: WKWebView, active: Bool, extensionPage: Bool,
+                                   opener: WKWebView? = nil, initialURL: URL? = nil) -> ExtensionTab {
         view.navigationDelegate = self; view.uiDelegate = self
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1000, height: 760),
                               styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
@@ -263,7 +300,7 @@ final class SafariExtensionHost: NSObject, WKWebExtensionControllerDelegate, WKN
         window.contentView = view
         window.center()
         auxiliaryWindows.append(window)
-        let tab = register(view, extensionPage: extensionPage)
+        let tab = register(view, extensionPage: extensionPage, opener: opener, initialURL: initialURL)
         if active { window.makeKeyAndOrderFront(nil) } else { window.orderBack(nil) }
         return tab
     }
@@ -318,11 +355,14 @@ final class SafariExtensionHost: NSObject, WKWebExtensionControllerDelegate, WKN
                  for navigationAction: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
         guard navigationAction.request.url.map(canLoad) ?? true else { return nil }
         if let url = navigationAction.request.url, controller.extensionContext(for: url) == nil {
-            do { _ = try openTab(url, active: true) } catch { errorMessage = error.localizedDescription }
+            do { _ = try openTab(url, active: true, opener: navigationAction.sourceFrame.isMainFrame ? webView : nil) }
+            catch { errorMessage = error.localizedDescription }
             return nil
         }
         let view = WKWebView(frame: .zero, configuration: configuration)
-        showAuxiliaryView(view, active: true, extensionPage: true)
+        showAuxiliaryView(view, active: true, extensionPage: true,
+                          opener: navigationAction.sourceFrame.isMainFrame ? webView : nil,
+                          initialURL: navigationAction.request.url)
         return view
     }
     func webViewDidClose(_ webView: WKWebView) { auxiliaryWindows.first { $0.contentView === webView }?.close() }
@@ -338,6 +378,8 @@ final class SafariExtensionHost: NSObject, WKWebExtensionControllerDelegate, WKN
     weak var host: SafariExtensionHost?
     let isMain: Bool
     var isExtensionPage = false
+    weak var opener: ExtensionTab?
+    var initialURL: URL?
     let extensionWindow = ExtensionWindow()
     private var observations: [NSKeyValueObservation] = []
     init(view: WKWebView, host: SafariExtensionHost, isMain: Bool) {
@@ -367,6 +409,9 @@ final class SafariExtensionHost: NSObject, WKWebExtensionControllerDelegate, WKN
     func invalidate() { observations.removeAll() }
     func window(for context: WKWebExtensionContext) -> (any WKWebExtensionWindow)? { extensionWindow }
     func webView(for context: WKWebExtensionContext) -> WKWebView? { view }
+    func parentTab(for context: WKWebExtensionContext) -> (any WKWebExtensionTab)? { opener }
+    func url(for context: WKWebExtensionContext) -> URL? { view?.url ?? initialURL }
+    func pendingURL(for context: WKWebExtensionContext) -> URL? { view?.url == nil ? initialURL : nil }
     func isSelected(for context: WKWebExtensionContext) -> Bool { true }
     func loadURL(_ url: URL, for context: WKWebExtensionContext) async throws { try host?.navigate(url, in: self) }
     func activate(for context: WKWebExtensionContext) async throws {

@@ -34,6 +34,7 @@ final class MailSession: NSObject, WKNavigationDelegate, WKUIDelegate, NSWindowD
         webView = WKWebView(frame: .zero, configuration: configuration)
         super.init()
         extensionHost.activateAccount = { [weak model] in model?.selectAccount(account.id) }
+        extensionHost.extensionNotifications.deliveryEnabled = { [weak model] in model?.settings.notificationsEnabled == true && model?.isDemo == false }
         extensionHost.register(webView, main: true)
         webView.navigationDelegate = self
         webView.uiDelegate = self
@@ -215,7 +216,7 @@ final class MailSession: NSObject, WKNavigationDelegate, WKUIDelegate, NSWindowD
         window.center()
         window.makeKeyAndOrderFront(nil)
         popupWindows.append(window)
-        extensionHost.register(popup)
+        extensionHost.register(popup, opener: action.sourceFrame.isMainFrame ? webView : nil, initialURL: action.request.url)
         return popup
     }
     func windowWillClose(_ notification: Notification) {

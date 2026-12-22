@@ -1,25 +1,27 @@
 # Validation
 
-Validated on December 22, 2026 with macOS 27.3 (26C62) and Xcode 27.3 (27C47), using the committed GmailDesktop scheme.
+Validated December 22, 2026 on macOS 27.3 (26C62), using Xcode 27.3 (27C47). Current app version: **1.2.0 (4)**.
 
 | Check | Result |
 | --- | --- |
-| Debug build and XCTest suite | 27 tests passed, zero failures |
-| Public-API-only variant (`ENABLE_PRIVATE_ADAPTIVE_DARK_MODE=0`) | 27 tests passed, zero failures; adaptive rendering test body excluded |
-| Public-API-only binary inspection | Neither private preference selector present |
-| Release archive, generic macOS destination | Succeeded |
-| Exported local app signature | Verified with `codesign --verify --deep --strict` |
-| App sandbox entitlements | Network client, user-selected read/write, scoped bookmarks, camera, microphone |
-| Native UI smoke test | Compose, mailbox and search shortcuts; settings; window reopening; save-panel attachment download completed; 1Password helper opened and returned focus to Google’s email field |
-| Release app launch | Google’s Gmail sign-in page loaded; default-mail setup button enabled |
-| 1Password extension discovery in Release UI | Detected installed 1Password for Safari 8.12.48.25; setup displays version, enable toggle, and explicit permission scope |
-| Vendor bundle validation | Apple Mac App Store signature and vendor TeamIdentifier verified; manifest parsed without starting background or native messaging |
-| Fictional extension host integration | Content injection, background/runtime messages, popup HTML, tab enumeration, profile isolation, optional-permission withholding, persistent storage across reload, disabling, and unsigned-lookalike rejection passed |
-| Live installed 1Password web interface | Opened the real extension's welcome page and sign-in flow; no credentials entered |
-| Live 1Password desktop connection | Blocked: PlugInKit rejects the native handler without `com.apple.private.can-load-any-content-blocker`; WebKit reports native messaging unsupported |
-| Direct-distribution entitlement request | Added a dedicated Xcode scheme/configuration and entitlement file; ad-hoc signing rejected, Developer ID requires a profile, and automatic provisioning rejects the private entitlement |
-| Unsandboxed Developer ID experiment | Built and launched with Hardened Runtime; signed entitlements omit App Sandbox and the private host capability. The installed extension opens, but PlugInKit still rejects its native handler for the missing private entitlement; WebKit reports native messaging unsupported |
+| Standard Debug XCTest suite | 35 tests passed, zero failures |
+| DirectDistribution build | Succeeded with Developer ID signing and Hardened Runtime |
+| Installed and exported app signatures | `codesign --verify --deep --strict` passed |
+| Direct signed entitlements | Camera and microphone only; no App Sandbox, private Safari host entitlement or debugger entitlement |
+| Public native-messaging delegates | Actual WebKit one-shot and persistent port messaging passed with a fictional stdio echo helper |
+| Native transport failure handling | Partial/coalesced frames, Unicode, invalid sizes, unrelated host names, early EOF, pending-reply cancellation and disconnect with a full pipe passed |
+| Extension download validation | Fixed official listing ID, HTTPS source constraints, size and SHA-256 validation covered; app downloaded official 1Password 8.12.50.20 successfully |
+| Extension host integration | Content injection, background messaging, popup HTML, tabs, profile isolation, optional permissions, persistent storage and unload passed |
+| Notification compatibility | Extension-only namespace, listener management, disabled delivery and absence from ordinary websites passed; no OS permission requested |
+| Navigation compatibility | Event IDs matched actual WebKit tab/opener IDs and the target URL |
+| Official extension startup diagnostic | Fresh nonpersistent profile reached public native messaging with the real desktop helper deliberately disabled |
+| Signed app UI | Google sign-in loaded; key button opened 1Password’s welcome/setup interface; optional icon requests and telemetry declined |
+| Real 1Password desktop authorization and filling | Pending: desktop app was locked; browser authorization requires the user’s trust decision |
 
-Tests cover RFC 6068 draft parsing/encoding, recipient merging, unsupported-header rejection, origin/navigation policy, filename handling, mailbox routes, settings persistence and Dock/menu-bar visibility, the private preference availability, actual adaptive snapshot brightness, the local unread-count bridge, compose/search/navigation, preferred-account routing of incoming email links, and WebKit downloads with exact byte comparison. Four additional tests cover the 1Password login helper’s origin policy, visible password-field selection, preservation of verification-code focus, and refusal to move focus on unrelated sites. The helper never submits a form.
+The suite also covers RFC 6068 draft parsing/encoding, recipient merging, unsupported headers, origin/navigation policy, filenames, mailbox routes, settings persistence and Dock/menu-bar visibility, adaptive preference availability and rendered brightness, unread-count messaging, compose/search/navigation, preferred-account email-link routing, exact download bytes, and safe login-field focus selection.
 
-The five automated extension tests run an original fictional extension or perform signature/manifest discovery only. They do not start the installed vendor extension's background process or native messaging. The live UI check was separate and followed the user enabling the extension. No credentials were entered by the agent and no email was sent. The native desktop connection is blocked as described above; actual vault filling remains unverified. Live authenticated Gmail, Workspace policy variations, notification delivery, camera/microphone, launch-at-login, and the OS default-mail confirmation remain manual checks. Extension loading is opt-in because it grants new page/native access. The last working local app/ZIP remain version 1.1.0; no private-entitlement release has been packaged. App Store acceptance has not been tested or implied.
+Automated extension tests execute original fictional fixtures and a fictional helper. They never open a real vault. The official-package diagnostic was a separate temporary check without desktop access and is not part of the committed test suite. No credentials were entered by the agent and no email was sent.
+
+The host compatibility layer supports basic notifications and top-frame navigation-target events. Subframe navigation targets, URL filters for that event and full Firefox API parity are not implemented. Actual notification delivery, authenticated Gmail, Workspace policies, camera/microphone, launch at login, default-mail confirmation and real 1Password filling remain manual acceptance checks. App Store acceptance and notarization have not been established.
+
+Earlier version 1.1 checks covered the public-only adaptive-mode variant, release archive/export, attachment save-panel flow and the Safari `.appex` experiment. That native route was rejected by PlugInKit for the private host entitlement, including in an unsandboxed Developer ID build. Version 1.2 replaces it with public stdio native messaging and no longer requests that entitlement; see [1Password implementation](1PASSWORD.md).

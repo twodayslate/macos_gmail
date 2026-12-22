@@ -4,31 +4,99 @@ import XCTest
 @testable import GmailDesktop
 
 @MainActor final class SafariExtensionTests: XCTestCase {
-    func testInstalledVendorBundleParsesWithoutRunningIt() async throws {
-        let app = URL(fileURLWithPath: "/Applications/1Password for Safari.app", isDirectory: true)
-        guard let url = SafariExtensionManager.extensionURL(in: app) else { throw XCTSkip("1Password for Safari is not installed on this test Mac") }
-        let bundle = try await Task.detached { try SafariExtensionManager.validatedBundle(at: url) }.value
-        let parsed = try await WKWebExtension(appExtensionBundle: bundle)
-        XCTAssertEqual(parsed.displayName, "1Password for Safari")
-        XCTAssertTrue(parsed.errors.isEmpty)
-        // No context or controller is created: no background, native connection,
-        // or vault access can be started by this discovery test.
+    func testRejectsUnrelatedNativeExecutable() {
+        XCTAssertThrowsError(try OnePasswordNativeHost.validateExecutable(URL(fileURLWithPath: "/usr/bin/true")))
     }
 
-    func testRejectsUnsignedBundleWithOnePasswordIdentifier() async throws {
-        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString).appendingPathExtension("appex")
-        let contents = directory.appendingPathComponent("Contents")
-        try FileManager.default.createDirectory(at: contents, withIntermediateDirectories: true)
-        defer { try? FileManager.default.removeItem(at: directory) }
-        let metadata: [String: Any] = ["CFBundleIdentifier": SafariExtensionManager.extensionID,
-                                       "CFBundlePackageType": "XPC!", "CFBundleVersion": "1",
-                                       "NSExtension": ["NSExtensionPointIdentifier": "com.apple.Safari.web-extension"]]
-        let data = try PropertyListSerialization.data(fromPropertyList: metadata, format: .xml, options: 0)
-        try data.write(to: contents.appendingPathComponent("Info.plist"))
-        do {
-            _ = try await Task.detached { try SafariExtensionManager.validatedBundle(at: directory) }.value
-            XCTFail("An unsigned copy must not be accepted")
-        } catch { /* Expected: an identifier alone is not proof of the publisher. */ }
+    func testPublicNativeMessagingDelegatesWithFictionalHelper() async throws {
+        let fixture = try await makeExtension()
+        defer { try? FileManager.default.removeItem(at: fixture.directory) }
+        let (host, view) = makeHost(nativeHostResolver: {
+            NativeHostDescriptor(executable: URL(fileURLWithPath: "/bin/cat"), arguments: [])
+        })
+        defer { host.stop(); withExtendedLifetime(view) {} }
+        try host.load(fixture.extension)
+        let popup = try XCTUnwrap(host.context?.action(for: nil)?.popupWebView)
+        try await waitUntil { (try? await popup.evaluateJavaScript("document.querySelector('#result')?.textContent")) as? String == "1" }
+        let response = try await popup.callAsyncJavaScript("return await browser.runtime.sendNativeMessage('com.1password.1password', {fictional:'hello'});", in: nil, contentWorld: .page) as? [String: String]
+        XCTAssertEqual(response, ["fictional": "hello"])
+        let values = try await popup.callAsyncJavaScript("""
+            return await new Promise((resolve, reject) => {
+                window.testPort = browser.runtime.connectNative('com.1password.1password');
+                const values = [];
+                testPort.onMessage.addListener(value => {
+                    values.push(value);
+                    if (values.length === 2) resolve(values);
+                });
+                testPort.onDisconnect.addListener(() => reject(new Error('unexpected disconnect')));
+                testPort.postMessage({sequence:1});
+                testPort.postMessage({sequence:2});
+            });
+            """, in: nil, contentWorld: .page) as? [[String: Int]]
+        XCTAssertEqual(values, [["sequence": 1], ["sequence": 2]])
+        let denied = try await popup.callAsyncJavaScript("""
+            try { await browser.runtime.sendNativeMessage('unrelated.host', {}); return false; }
+            catch { return true; }
+            """, in: nil, contentWorld: .page) as? Bool
+        XCTAssertEqual(denied, true)
+        host.unload()
+        XCTAssertFalse(host.isLoaded)
+    }
+
+    func testNotificationAdapterExistsOnlyOnExtensionPagesAndDoesNotRequestPermission() async throws {
+        let fixture = try await makeExtension()
+        defer { try? FileManager.default.removeItem(at: fixture.directory) }
+        let (host, view) = makeHost()
+        defer { host.stop(); view.stopLoading() }
+        try host.load(fixture.extension)
+        let popup = try XCTUnwrap(host.context?.action(for: nil)?.popupWebView)
+        try await waitUntil { (try? await popup.evaluateJavaScript("document.querySelector('#result')?.textContent")) as? String == "1" }
+        let state = try await popup.callAsyncJavaScript("""
+            const listener = () => {};
+            chrome.notifications.onClicked.addListener(listener);
+            const added = chrome.notifications.onClicked.hasListener(listener);
+            chrome.notifications.onClicked.removeListener(listener);
+            const removed = !chrome.notifications.onClicked.hasListener(listener);
+            const permission = await browser.notifications.getPermissionLevel();
+            let denied = false;
+            try { await browser.notifications.create('fictional', {type:'basic',title:'Test',message:'Never delivered'}); }
+            catch { denied = true; }
+            return {added, removed, denied, permission};
+            """, in: nil, contentWorld: .page) as? [String: Any]
+        XCTAssertEqual(state?["added"] as? Bool, true)
+        XCTAssertEqual(state?["removed"] as? Bool, true)
+        XCTAssertEqual(state?["denied"] as? Bool, true)
+        XCTAssertEqual(state?["permission"] as? String, "denied")
+        view.loadHTMLString("<html><body>Fictional website</body></html>", baseURL: URL(string: "https://extension-test.example/inbox")!)
+        try await waitUntil { !view.isLoading && view.url != nil }
+        let exposed = try await view.evaluateJavaScript("!!globalThis.chrome?.notifications || !!globalThis.webkit?.messageHandlers?.extensionNotifications") as? Bool
+        XCTAssertEqual(exposed, false)
+    }
+
+    func testNavigationTargetUsesActualTabAndOpenerIdentifiers() async throws {
+        let fixture = try await makeExtension()
+        defer { try? FileManager.default.removeItem(at: fixture.directory) }
+        let (host, view) = makeHost()
+        defer { host.stop(); withExtendedLifetime(view) {} }
+        try host.load(fixture.extension)
+        let popup = try XCTUnwrap(host.context?.action(for: nil)?.popupWebView)
+        try await waitUntil { (try? await popup.evaluateJavaScript("document.querySelector('#result')?.textContent")) as? String == "1" }
+        _ = try await popup.evaluateJavaScript("window.targets = []; chrome.webNavigation.onCreatedNavigationTarget.addListener(details => targets.push(details)); true")
+        let config = WKWebViewConfiguration()
+        config.webExtensionController = host.controller
+        let child = WKWebView(frame: .zero, configuration: config)
+        let target = URL(string: "https://extension-test.example/new-target")!
+        host.register(child, opener: view, initialURL: target)
+        defer { host.unregister(child) }
+        try await waitUntil { (try? await popup.evaluateJavaScript("targets.length")) as? Int == 1 }
+        let values = try await popup.callAsyncJavaScript("return {target:targets[0], tabs:await browser.tabs.query({})};", in: nil, contentWorld: .page) as? [String: Any]
+        let event = try XCTUnwrap(values?["target"] as? [String: Any])
+        let tabs = try XCTUnwrap(values?["tabs"] as? [[String: Any]])
+        let actual = try XCTUnwrap(tabs.first { $0["url"] as? String == target.absoluteString })
+        XCTAssertEqual(try XCTUnwrap(event["tabId"] as? Int), try XCTUnwrap(actual["id"] as? Int))
+        XCTAssertEqual(try XCTUnwrap(event["sourceTabId"] as? Int), try XCTUnwrap(actual["openerTabId"] as? Int))
+        XCTAssertEqual(event["url"] as? String, target.absoluteString)
+        XCTAssertEqual(event["sourceFrameId"] as? Int, 0)
     }
 
     func testContentInjectionBackgroundMessagingPopupAndUnload() async throws {
@@ -112,10 +180,11 @@ import XCTest
         await view.configuration.websiteDataStore.removeData(ofTypes: WKWebsiteDataStore.allWebsiteDataTypes(), modifiedSince: .distantPast)
     }
 
-    private func makeHost(persistent: Bool = false) -> (SafariExtensionHost, WKWebView) {
+    private func makeHost(persistent: Bool = false,
+                          nativeHostResolver: @escaping NativeMessagingBridge.Resolver = OnePasswordNativeHost.resolve) -> (SafariExtensionHost, WKWebView) {
         let profileID = UUID()
         let store = persistent ? WKWebsiteDataStore(forIdentifier: profileID) : WKWebsiteDataStore.nonPersistent()
-        let host = SafariExtensionHost(profileID: profileID, websiteDataStore: store, persistent: persistent)
+        let host = SafariExtensionHost(profileID: profileID, websiteDataStore: store, persistent: persistent, nativeHostResolver: nativeHostResolver)
         let config = WKWebViewConfiguration()
         config.websiteDataStore = store
         config.webExtensionController = host.controller
@@ -130,7 +199,7 @@ import XCTest
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let manifest: [String: Any] = [
             "manifest_version": 2, "name": "Fictional host test", "version": "1.0",
-            "permissions": ["tabs", "storage", "https://extension-test.example/*"],
+            "permissions": ["tabs", "storage", "nativeMessaging", "notifications", "webNavigation", "https://extension-test.example/*"],
             "optional_permissions": ["clipboardWrite"],
             "background": ["scripts": ["background.js"]],
             "browser_action": ["default_popup": "popup.html"],

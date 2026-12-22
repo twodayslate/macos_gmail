@@ -1,5 +1,8 @@
 #include "App.xcconfig"
 
-// Requests the private Safari native-extension host capability. A signing
-// profile must authorize it; ordinary Developer ID/ad-hoc signing is insufficient.
+// Public stdio native messaging launches the vendor's signed desktop helper.
+// This direct-distribution build is unsandboxed, with Hardened Runtime retained.
 CODE_SIGN_ENTITLEMENTS = GmailDesktop/DirectDistribution.entitlements
+ENABLE_APP_SANDBOX = NO
+SWIFT_ACTIVE_COMPILATION_CONDITIONS = $(inherited) DIRECT_DISTRIBUTION
+CODE_SIGN_INJECT_BASE_ENTITLEMENTS = NO

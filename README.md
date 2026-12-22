@@ -11,7 +11,7 @@ A native macOS shell for Gmail, built with SwiftUI and WebKit for **macOS 27.3 /
 - Menu bar access, Dock visibility, total unread badge, launch at login, and native notifications while running.
 - Attachment uploads, downloads with a save panel or preferred folder, progress, cancellation, and reveal in Finder.
 - Gmail sign-in popups and system camera/microphone permission prompts for Gmail/Meet.
-- An opt-in Safari Web Extension host for the installed, vendor-signed **1Password for Safari** extension, with its popup, content scripts, extension shortcuts, and separate storage per Gmail account. Missing-extension setup opens its official Mac App Store installer. Universal Autofill remains available; see [1Password setup and validation limits](docs/1PASSWORD.md).
+- An opt-in WebKit host for the official **1Password browser extension**, downloaded unchanged from Mozilla Add-ons, with extension windows/popups, content scripts, shortcuts, and separate storage per Gmail account. The direct build implements public native-messaging delegates and standard stdio for the signed desktop helper. Authorizing the browser and verifying real vault filling remain manual steps; see [1Password setup and validation limits](docs/1PASSWORD.md).
 
 App lock and window opacity controls are intentionally omitted.
 
@@ -21,11 +21,11 @@ App lock and window opacity controls are intentionally omitted.
 2. Select the **GmailDesktop** scheme and **My Mac**. Choose your signing team for distribution, or use **Sign to Run Locally** for development.
 3. Run and sign in directly with Google. Existing Mail+ sessions are not imported.
 4. In **Settings → General**, choose **Make Default…** to register email links. macOS confirms the change. Notifications, launch at login, and a preferred download folder are opt-in.
-5. Use the **key** toolbar button or **Settings → Extensions** to enable 1Password. If it is missing, choose **Install 1Password for Safari…**, finish installation in the Mac App Store, and return to the app. Safari’s extension permissions and vault sign-in are not imported.
+5. For 1Password desktop integration, select the **GmailDesktopDirect** scheme, sign with Developer ID, and install in **Applications**. Use **Settings → Extensions → Download 1Password Extension**, then enable it. In 1Password for Mac, authorize Gmail Desktop using **Settings → Browser → Add Browser**. Review that vault-access trust decision yourself. Safari’s extension settings are not imported.
 
 No packages, API keys, OAuth client secrets, or project generators are required to open the committed project. The bundle identifier is `com.twodayslate.GmailDesktop`.
 
-The **GmailDesktopDirect** scheme additionally requests the private Safari native-host entitlement for direct distribution. It requires a provisioning profile authorizing that capability; Apple's automatic provisioning currently rejects the entitlement for the installed developer team. The real 1Password web interface runs in the standard build, but connecting it to the already-unlocked desktop app is blocked. See [native-host signing results](docs/1PASSWORD.md#direct-distribution-native-host-request).
+The **GmailDesktopDirect** scheme is unsandboxed with Hardened Runtime and uses the installed 1Password stdio helper. It requires no private Safari native-host entitlement. The standard scheme remains sandboxed and reports that desktop integration requires the direct build. 1Password’s own trust policy still applies; end-to-end filling is a manual acceptance check. See [1Password setup](docs/1PASSWORD.md).
 
 ### Command line
 
@@ -39,7 +39,7 @@ xcodebuild -project GmailDesktop.xcodeproj -scheme GmailDesktop \
 open 'build/Build/Products/Debug/Gmail Desktop.app' --args --demo
 ```
 
-`--demo` loads a local sample inbox with no account connection, uses nonpersistent web storage, and disables default-mail registration, login items, and the installed 1Password extension. Tests also use this mode. Extension integration tests run an original fictional extension; they never unlock or fill a real vault. A separate optional discovery test verifies and parses the installed vendor bundle without running it.
+`--demo` loads a local sample inbox with no account connection, uses nonpersistent web storage, and disables default-mail registration, login items, and the installed 1Password extension. Tests also use this mode. Extension integration tests run an original fictional extension; they never unlock or fill a real vault. Native messaging tests inject a fictional helper and never launch the real 1Password helper.
 
 ## Keyboard shortcuts
 
@@ -74,7 +74,7 @@ Credentials and Gmail web data stay in WebKit’s per-account storage. The nativ
 
 Notifications and badges depend on Gmail being loaded while the app runs; quitting stops them. Unread counts track Inbox counts and can be affected by Gmail interface or language changes. The notification bridge presents local notifications; it does not implement Web Push or service worker push. Native notification clicks open the relevant account’s Inbox. Gmail’s live authentication and Workspace policies are controlled by Google; an embedded browser may be refused for some accounts. This app does not work around those restrictions.
 
-For release signing, enable your development team, create an archive, then export with Developer ID/notarization or your chosen distribution method. The local build is ad-hoc signed, not a notarized release. Live account sign-in, attachment flows, and notification delivery need a final check with your account before distribution; no email is sent by the test suite.
+For release signing, enable your development team, create an archive, then export with Developer ID/notarization or your chosen distribution method. An ad-hoc development build is not a notarized release. The direct build must be Developer ID-signed for 1Password’s additional-browser authorization; notarization remains a distribution step. Live account sign-in, attachment flows, and notification delivery need a final check with your account before distribution; no email is sent by the test suite.
 
 See [validation results and remaining manual checks](docs/VALIDATION.md).
 
