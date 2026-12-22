@@ -25,6 +25,8 @@ App lock and window opacity controls are intentionally omitted.
 
 No packages, API keys, OAuth client secrets, or project generators are required to open the committed project. The bundle identifier is `com.twodayslate.GmailDesktop`.
 
+The **GmailDesktopDirect** scheme additionally requests the private Safari native-host entitlement for direct distribution. It requires a provisioning profile authorizing that capability; Apple's automatic provisioning currently rejects the entitlement for the installed developer team. The real 1Password web interface runs in the standard build, but connecting it to the already-unlocked desktop app is blocked. See [native-host signing results](docs/1PASSWORD.md#direct-distribution-native-host-request).
+
 ### Command line
 
 ```sh

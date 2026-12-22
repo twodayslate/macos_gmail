@@ -24,9 +24,15 @@
 "path" = "Configuration/App.xcconfig";
 "sourceTree" = "<group>";
 };
+"F140DF3DCBB990427FB58AC2" = {
+"isa" = "PBXFileReference";
+"lastKnownFileType" = "text.xcconfig";
+"path" = "Configuration/DirectDistribution.xcconfig";
+"sourceTree" = "<group>";
+};
 "ACB4E7B3F603B4DED83B3B5F" = {
 "isa" = "PBXFileSystemSynchronizedBuildFileExceptionSet";
-"membershipExceptions" = ("Info.plist", "GmailDesktop.entitlements", "Support/GmailDesktop-Bridging-Header.h");
+"membershipExceptions" = ("Info.plist", "GmailDesktop.entitlements", "DirectDistribution.entitlements", "Support/GmailDesktop-Bridging-Header.h");
 "target" = "F75109BEB4DD8800DA6B45F8";
 };
 "3C3B0F03DC089F93B8457928" = {
@@ -56,7 +62,7 @@
 };
 "42944EBC669F21BC22392EB5" = {
 "isa" = "PBXGroup";
-"children" = ("3C3B0F03DC089F93B8457928", "E717C295FF9827DFF805D88B", "277EF9D2908DE87D83B8FECE", "FBDC4F23F93125BBEEAE800C");
+"children" = ("3C3B0F03DC089F93B8457928", "E717C295FF9827DFF805D88B", "277EF9D2908DE87D83B8FECE", "F140DF3DCBB990427FB58AC2", "FBDC4F23F93125BBEEAE800C");
 "sourceTree" = "<group>";
 };
 "E9B2E96ABC5F6856F2BE79CF" = {
@@ -84,9 +90,21 @@
 "name" = "Release";
 "baseConfigurationReference" = "277EF9D2908DE87D83B8FECE";
 };
+"C477C2713E540BC7A8B957E9" = {
+"isa" = "XCBuildConfiguration";
+"buildSettings" = {
+"PRODUCT_MODULE_NAME" = "GmailDesktop";
+"GENERATE_INFOPLIST_FILE" = "NO";
+"SWIFT_OPTIMIZATION_LEVEL" = "-O";
+"DEBUG_INFORMATION_FORMAT" = "dwarf-with-dsym";
+"ENABLE_TESTABILITY" = "NO";
+};
+"name" = "DirectDistribution";
+"baseConfigurationReference" = "F140DF3DCBB990427FB58AC2";
+};
 "3ADB3100893F0122E432328D" = {
 "isa" = "XCConfigurationList";
-"buildConfigurations" = ("E9B2E96ABC5F6856F2BE79CF", "5A8C91857F674E16E2724F47");
+"buildConfigurations" = ("E9B2E96ABC5F6856F2BE79CF", "5A8C91857F674E16E2724F47", "C477C2713E540BC7A8B957E9");
 "defaultConfigurationIsVisible" = "0";
 "defaultConfigurationName" = "Release";
 };
@@ -132,9 +150,30 @@
 };
 "name" = "Release";
 };
+"6680984438878574489F581E" = {
+"isa" = "XCBuildConfiguration";
+"buildSettings" = {
+"PRODUCT_BUNDLE_IDENTIFIER" = "com.twodayslate.GmailDesktopTests";
+"PRODUCT_NAME" = "$(TARGET_NAME)";
+"GENERATE_INFOPLIST_FILE" = "YES";
+"TEST_HOST" = "$(BUILT_PRODUCTS_DIR)/Gmail Desktop.app/Contents/MacOS/Gmail Desktop";
+"BUNDLE_LOADER" = "$(TEST_HOST)";
+"SWIFT_VERSION" = "6.0";
+"MACOSX_DEPLOYMENT_TARGET" = "27.3";
+"SWIFT_OBJC_BRIDGING_HEADER" = "GmailDesktop/Support/GmailDesktop-Bridging-Header.h";
+"ENABLE_HARDENED_RUNTIME" = "YES";
+"CODE_SIGN_STYLE" = "Automatic";
+"ENABLE_PRIVATE_ADAPTIVE_DARK_MODE" = "1";
+"SWIFT_ACTIVE_COMPILATION_CONDITIONS" = "$(inherited) ADAPTIVE_MODE_$(ENABLE_PRIVATE_ADAPTIVE_DARK_MODE)";
+"SWIFT_OPTIMIZATION_LEVEL" = "-O";
+"DEBUG_INFORMATION_FORMAT" = "dwarf-with-dsym";
+"ENABLE_TESTABILITY" = "NO";
+};
+"name" = "DirectDistribution";
+};
 "57950A58A4374066B2AF45DD" = {
 "isa" = "XCConfigurationList";
-"buildConfigurations" = ("FCB48D8F88BCDB0ED9FADFD7", "942EEBBACD6C88CAE7F29B29");
+"buildConfigurations" = ("FCB48D8F88BCDB0ED9FADFD7", "942EEBBACD6C88CAE7F29B29", "6680984438878574489F581E");
 "defaultConfigurationIsVisible" = "0";
 "defaultConfigurationName" = "Release";
 };
@@ -245,9 +284,26 @@
 };
 "name" = "Release";
 };
+"0AC525828A845B318CC005B0" = {
+"isa" = "XCBuildConfiguration";
+"buildSettings" = {
+"SDKROOT" = "macosx";
+"CLANG_ENABLE_MODULES" = "YES";
+"CLANG_ENABLE_OBJC_ARC" = "YES";
+"GCC_C_LANGUAGE_STANDARD" = "gnu17";
+"CLANG_WARN_DOCUMENTATION_COMMENTS" = "YES";
+"SWIFT_STRICT_CONCURRENCY" = "complete";
+"ENABLE_USER_SCRIPT_SANDBOXING" = "YES";
+"ALWAYS_SEARCH_USER_PATHS" = "NO";
+"SWIFT_OPTIMIZATION_LEVEL" = "-O";
+"DEBUG_INFORMATION_FORMAT" = "dwarf-with-dsym";
+"ENABLE_TESTABILITY" = "NO";
+};
+"name" = "DirectDistribution";
+};
 "FBD3510CED826C9DAA696E48" = {
 "isa" = "XCConfigurationList";
-"buildConfigurations" = ("89E1FD6268CC0F221A2BE178", "E6DE6C99132752C914FEF632");
+"buildConfigurations" = ("89E1FD6268CC0F221A2BE178", "E6DE6C99132752C914FEF632", "0AC525828A845B318CC005B0");
 "defaultConfigurationIsVisible" = "0";
 "defaultConfigurationName" = "Release";
 };

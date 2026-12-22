@@ -1,0 +1,5 @@
+#include "App.xcconfig"
+
+// Requests the private Safari native-extension host capability. A signing
+// profile must authorize it; ordinary Developer ID/ad-hoc signing is insufficient.
+CODE_SIGN_ENTITLEMENTS = GmailDesktop/DirectDistribution.entitlements

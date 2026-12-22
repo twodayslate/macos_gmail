@@ -2,6 +2,8 @@
 
 This is a draft for the developer to adapt before submission. It is not a claim of App Store eligibility.
 
+The developer's current direction is direct distribution. The `GmailDesktopDirect` scheme requests the private `com.apple.private.can-load-any-content-blocker` entitlement for Safari-extension native messaging. The current team cannot provision that capability, so this scheme has not produced a runnable native-host release. The standard scheme omits that entitlement. The discussion below remains relevant only if App Store submission is reconsidered.
+
 ## Private API disclosure
 
 Gmail Desktop uses the private WebKit `WKPreferences` property `_axCustomColorModeEnabled`, through `_setAXCustomColorModeEnabled:`, for Safari’s Adaptive Dark page rendering on macOS 27.3. The call is implemented in `GmailDesktop/Support/AdaptiveAppearance.m`, guarded with `respondsToSelector:`, and applies only when Adaptive Dark is selected. No cookie extraction, authentication bypass, or password interception is performed.

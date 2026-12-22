@@ -25,23 +25,24 @@ def obj(object_name, isa, **values):
 app_product = obj('app-product', 'PBXFileReference', explicitFileType='wrapper.application', path='Gmail Desktop.app', sourceTree='BUILT_PRODUCTS_DIR')
 test_product = obj('test-product', 'PBXFileReference', explicitFileType='wrapper.cfbundle', path='GmailDesktopTests.xctest', sourceTree='BUILT_PRODUCTS_DIR')
 config = obj('app-config', 'PBXFileReference', lastKnownFileType='text.xcconfig', path='Configuration/App.xcconfig', sourceTree='<group>')
-exception = obj('app-exceptions', 'PBXFileSystemSynchronizedBuildFileExceptionSet', membershipExceptions=['Info.plist','GmailDesktop.entitlements','Support/GmailDesktop-Bridging-Header.h'], target=ident('app-target'))
+direct_config = obj('direct-config', 'PBXFileReference', lastKnownFileType='text.xcconfig', path='Configuration/DirectDistribution.xcconfig', sourceTree='<group>')
+exception = obj('app-exceptions', 'PBXFileSystemSynchronizedBuildFileExceptionSet', membershipExceptions=['Info.plist','GmailDesktop.entitlements','DirectDistribution.entitlements','Support/GmailDesktop-Bridging-Header.h'], target=ident('app-target'))
 app_group = obj('app-group', 'PBXFileSystemSynchronizedRootGroup', exceptions=[exception], explicitFileTypes={}, explicitFolders=[], path='GmailDesktop', sourceTree='<group>')
 test_group = obj('test-group', 'PBXFileSystemSynchronizedRootGroup', explicitFileTypes={}, explicitFolders=[], path='GmailDesktopTests', sourceTree='<group>')
 products = obj('products', 'PBXGroup', children=[app_product, test_product], name='Products', sourceTree='<group>')
-root_group = obj('root-group', 'PBXGroup', children=[app_group,test_group,config,products], sourceTree='<group>')
+root_group = obj('root-group', 'PBXGroup', children=[app_group,test_group,config,direct_config,products], sourceTree='<group>')
 
 def phases(prefix):
     return [obj(prefix + kind, isa, buildActionMask='2147483647', files=[], runOnlyForDeploymentPostprocessing='0') for kind, isa in [('sources','PBXSourcesBuildPhase'),('frameworks','PBXFrameworksBuildPhase'),('resources','PBXResourcesBuildPhase')]]
 
 def configs(prefix, settings, base=None):
     entries=[]
-    for name in ['Debug','Release']:
+    for name in ['Debug','Release','DirectDistribution']:
         values=dict(settings)
         values.update({'SWIFT_OPTIMIZATION_LEVEL':'-Onone' if name=='Debug' else '-O','DEBUG_INFORMATION_FORMAT':'dwarf' if name=='Debug' else 'dwarf-with-dsym','ENABLE_TESTABILITY':'YES' if name=='Debug' else 'NO'})
         if name=='Debug': values['SWIFT_ACTIVE_COMPILATION_CONDITIONS']=values.get('SWIFT_ACTIVE_COMPILATION_CONDITIONS','$(inherited)')+' DEBUG'
         args=dict(buildSettings=values, name=name)
-        if base: args['baseConfigurationReference']=base
+        if base: args['baseConfigurationReference']=direct_config if name=='DirectDistribution' else base
         entries.append(obj(prefix+name,'XCBuildConfiguration',**args))
     return obj(prefix+'list','XCConfigurationList',buildConfigurations=entries,defaultConfigurationIsVisible='0',defaultConfigurationName='Release')
 
@@ -65,5 +66,10 @@ app_ref=ref('app-target','Gmail Desktop.app'); test_ref=ref('test-target','Gmail
 <LaunchAction buildConfiguration="Debug" selectedDebuggerIdentifier="Xcode.DebuggerFoundation.Debugger.LLDB" selectedLauncherIdentifier="Xcode.IDEFoundation.Launcher.LLDB" launchStyle="0" useCustomWorkingDirectory="NO" ignoresPersistentStateOnLaunch="NO" debugDocumentVersioning="YES" debugServiceExtension="internal" allowLocationSimulation="YES"><BuildableProductRunnable runnableDebuggingMode="0">{app_ref}</BuildableProductRunnable></LaunchAction>
 <ProfileAction buildConfiguration="Release" shouldUseLaunchSchemeArgsEnv="YES" savedToolIdentifier="" useCustomWorkingDirectory="NO" debugDocumentVersioning="YES"><BuildableProductRunnable runnableDebuggingMode="0">{app_ref}</BuildableProductRunnable></ProfileAction>
 <AnalyzeAction buildConfiguration="Debug"/><ArchiveAction buildConfiguration="Release" revealArchiveInOrganizer="YES"/>
-</Scheme>''')
+</Scheme>
+''')
+direct_scheme = (schemes/'GmailDesktop.xcscheme').read_text()
+for action, configuration in [('LaunchAction','Debug'),('ProfileAction','Release'),('ArchiveAction','Release'),('AnalyzeAction','Debug')]:
+    direct_scheme = direct_scheme.replace(f'<{action} buildConfiguration="{configuration}"', f'<{action} buildConfiguration="DirectDistribution"')
+(schemes/'GmailDesktopDirect.xcscheme').write_text(direct_scheme)
 print('Generated GmailDesktop.xcodeproj')

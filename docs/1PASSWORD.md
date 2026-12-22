@@ -1,6 +1,6 @@
 # Signing in with 1Password
 
-Gmail Desktop has a public WebKit Safari Web Extension host for **1Password for Safari**. This is separate from 1Password for Mac's Universal Autofill and is opt-in. Full compatibility with 1Password's desktop connection and real vault filling still requires a manual check; the automated suite uses a fictional extension and fictional forms.
+Gmail Desktop has a public WebKit Safari Web Extension host for **1Password for Safari**. This is separate from 1Password for Mac's Universal Autofill and is opt-in. The installed extension's web interface runs, but the native desktop connection is currently blocked by macOS's extension-host entitlement check. The automated suite uses a fictional extension and fictional forms.
 
 ## Set up the extension
 
@@ -18,6 +18,14 @@ The app locates the original `com.1password.safari.extension` app-extension bund
 Each Gmail account has its own persistent `WKWebExtensionController`, website store, stable extension origin, and extension storage. Account sign-in and extension settings in Safari are not imported. The host reports tabs/windows and navigation changes, displays the extension action popup, handles extension-created onboarding/options pages, and forwards extension keyboard commands only in its own focused windows. Optional extension permissions use prompts. Disabling unloads the context and closes its windows; removing an account also erases that profile's extension data.
 
 For native messaging, the host uses WebKit's normal routing to the handler in the original signed `.appex` through `WKWebExtension(appExtensionBundle:)`. It does not implement a custom 1Password vault protocol, spoof Safari, share 1Password app groups, change 1Password trust settings, or bypass code-signing checks. The installed 1Password version or its trust policy may refuse a custom host. A local ad-hoc build is not a Developer ID-signed release. See [1Password's documented additional-browser requirements](https://support.1password.com/additional-browsers/); that document covers Chrome/Firefox extensions and does not certify this WebKit host.
+
+## Direct-distribution native-host request
+
+The **GmailDesktopDirect** Xcode scheme uses `Configuration/DirectDistribution.xcconfig` and `GmailDesktop/DirectDistribution.entitlements`. It requests `com.apple.private.can-load-any-content-blocker`, the entitlement identified in macOS's rejection of the native Safari handler. This scheme is intended for direct distribution and requires a signing profile that authorizes that private capability. The standard **GmailDesktop** scheme keeps the existing public entitlements so local builds continue to work.
+
+On this Mac, normal ad-hoc signing was rejected because the entitlement requires certificate signing. A Developer ID archive then required a provisioning profile. Finally, Xcode's normal automatic provisioning with the developer team returned: **“Entitlement com.apple.private.can-load-any-content-blocker not found and could not be included in profile.”** The request is present in the project, but no working native-host binary has been produced. Distribution outside the App Store alone does not authorize the entitlement. No signing/provisioning validation is disabled.
+
+Live testing of the standard build showed the real 1Password welcome/sign-in page. Its desktop connection rejected `runtime.sendNativeMessage()` with **“Native messaging is not supported.”** PlugInKit reported the missing host entitlement. An already unlocked 1Password app or Safari session cannot supply the new profile through that blocked connection. The extension would need a separate sign-in unless the native-host signing requirement is resolved. The `[ContextMenu]` diagnostic is a separate background-script error and does not describe the native connection failure.
 
 ## Universal Autofill fallback
 
