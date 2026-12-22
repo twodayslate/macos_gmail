@@ -11,7 +11,7 @@ A native macOS shell for Gmail, built with SwiftUI and WebKit for **macOS 27.3 /
 - Menu bar access, Dock visibility, total unread badge, launch at login, and native notifications while running.
 - Attachment uploads, downloads with a save panel or preferred folder, progress, cancellation, and reveal in Finder.
 - Gmail sign-in popups and system camera/microphone permission prompts for Gmail/Meet.
-- 1Password Universal Autofill guidance and Google sign-in focus restoration. Use the 1Password Mac app’s ⌘\\ shortcut; see [1Password setup and limitations](docs/1PASSWORD.md).
+- An opt-in Safari Web Extension host for the installed, vendor-signed **1Password for Safari** extension, with its popup, content scripts, extension shortcuts, and separate storage per Gmail account. Missing-extension setup opens its official Mac App Store installer. Universal Autofill remains available; see [1Password setup and validation limits](docs/1PASSWORD.md).
 
 App lock and window opacity controls are intentionally omitted.
 
@@ -21,6 +21,7 @@ App lock and window opacity controls are intentionally omitted.
 2. Select the **GmailDesktop** scheme and **My Mac**. Choose your signing team for distribution, or use **Sign to Run Locally** for development.
 3. Run and sign in directly with Google. Existing Mail+ sessions are not imported.
 4. In **Settings → General**, choose **Make Default…** to register email links. macOS confirms the change. Notifications, launch at login, and a preferred download folder are opt-in.
+5. Use the **key** toolbar button or **Settings → Extensions** to enable 1Password. If it is missing, choose **Install 1Password for Safari…**, finish installation in the Mac App Store, and return to the app. Safari’s extension permissions and vault sign-in are not imported.
 
 No packages, API keys, OAuth client secrets, or project generators are required to open the committed project. The bundle identifier is `com.twodayslate.GmailDesktop`.
 
@@ -36,7 +37,7 @@ xcodebuild -project GmailDesktop.xcodeproj -scheme GmailDesktop \
 open 'build/Build/Products/Debug/Gmail Desktop.app' --args --demo
 ```
 
-`--demo` loads a local sample inbox with no account connection, uses nonpersistent web storage, and disables default-mail registration and login items. Tests also use this mode. The integration tests exercise the inbox bridge, mailbox navigation, compose, search, default-account email-link routing, downloaded bytes, and actual light-page versus adaptive-dark snapshot brightness.
+`--demo` loads a local sample inbox with no account connection, uses nonpersistent web storage, and disables default-mail registration, login items, and the installed 1Password extension. Tests also use this mode. Extension integration tests run an original fictional extension; they never unlock or fill a real vault. A separate optional discovery test verifies and parses the installed vendor bundle without running it.
 
 ## Keyboard shortcuts
 
@@ -67,7 +68,7 @@ Build with `ENABLE_PRIVATE_ADAPTIVE_DARK_MODE=0` to exclude the private selector
 
 ## Privacy and limitations
 
-Credentials and Gmail web data stay in WebKit’s per-account storage. The app does not inspect passwords, use a Gmail API token, run analytics, or send data to a developer server. Page scripts bridge only unread counts and notification title/body/tag on Gmail’s main frame. Account removal, after confirmation, clears that profile’s local website data. See [privacy details](docs/PRIVACY.md).
+Credentials and Gmail web data stay in WebKit’s per-account storage. The native app does not inspect passwords, use a Gmail API token, run analytics, or send data to a developer server. Its own page scripts bridge only unread counts and notification title/body/tag on Gmail’s main frame. Enabling 1Password separately grants its requested extension permissions, including reading/changing pages and native messaging. Account removal, after confirmation, clears that profile’s website and extension data. See [privacy details](docs/PRIVACY.md).
 
 Notifications and badges depend on Gmail being loaded while the app runs; quitting stops them. Unread counts track Inbox counts and can be affected by Gmail interface or language changes. The notification bridge presents local notifications; it does not implement Web Push or service worker push. Native notification clicks open the relevant account’s Inbox. Gmail’s live authentication and Workspace policies are controlled by Google; an embedded browser may be refused for some accounts. This app does not work around those restrictions.
 

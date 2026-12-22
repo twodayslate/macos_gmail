@@ -9,6 +9,7 @@ struct SettingsView: View {
             Tab("Appearance", systemImage: "circle.lefthalf.filled") { AppearanceSettings(settings: model.settings) }
             Tab("Notifications", systemImage: "bell") { NotificationSettings(model: model) }
             Tab("Downloads", systemImage: "arrow.down.circle") { DownloadSettings(model: model) }
+            Tab("Extensions", systemImage: "puzzlepiece.extension") { ExtensionSettings(model: model) }
         }
         .frame(width: 580, height: 460)
         .onAppear { model.refreshSystemStatus() }

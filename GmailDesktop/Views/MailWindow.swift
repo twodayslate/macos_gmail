@@ -18,7 +18,7 @@ struct MailWindow: View {
             .sheet(isPresented: $model.showingAddAccount) { AddAccountView(model: model) }
             .sheet(isPresented: $model.showingDownloads) { DownloadsView(manager: model.downloads) }
             .sheet(isPresented: $model.showingShortcuts) { ShortcutsView() }
-            .sheet(isPresented: $model.showingPasswordHelp, onDismiss: model.restoreSignInFocus) { PasswordHelpView() }
+            .sheet(isPresented: $model.showingPasswordHelp, onDismiss: model.restoreSignInFocus) { PasswordHelpView(model: model) }
             .popover(isPresented: $model.showingFind) { FindView(session: model.activeSession) }
             .alert("Gmail Desktop", isPresented: Binding(get: { model.errorMessage != nil }, set: { if !$0 { model.errorMessage = nil } })) {
                 Button("OK", role: .cancel) { model.errorMessage = nil }
@@ -85,10 +85,9 @@ struct MailToolbar: ToolbarContent {
             AccountMenu(model: model)
         }
         ToolbarItemGroup(placement: .primaryAction) {
-            if model.activeSession?.isShowingGoogleSignIn == true {
-                Button { model.showPasswordHelp() } label: { Label("1Password Login", systemImage: "key") }
-                    .help("Sign in with 1Password").accessibilityIdentifier("passwordHelpButton")
-            }
+            Button { model.showPasswordHelp() } label: { Label("1Password", systemImage: "key") }
+                .help("1Password").accessibilityIdentifier("passwordHelpButton")
+                .background(ExtensionAnchor(host: model.activeSession?.extensionHost))
             Button { model.compose() } label: { Label("New Message", systemImage: "square.and.pencil") }
                 .help("New Message (⌘N)").accessibilityIdentifier("composeButton")
             Button { model.toggleAdaptiveDarkMode() } label: {
@@ -100,6 +99,16 @@ struct MailToolbar: ToolbarContent {
             }.help("Downloads (⌘⇧J)")
         }
     }
+}
+
+private struct ExtensionAnchor: NSViewRepresentable {
+    let host: SafariExtensionHost?
+    func makeNSView(context: Context) -> NSView {
+        let view = NSView()
+        host?.popupAnchor = view
+        return view
+    }
+    func updateNSView(_ view: NSView, context: Context) { host?.popupAnchor = view }
 }
 
 private struct AccountMenu: View {

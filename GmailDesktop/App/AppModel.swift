@@ -7,6 +7,7 @@ import WebKit
 final class AppModel {
     static let shared = AppModel()
     let settings: AppSettings
+    let safariExtension: SafariExtensionManager
     let downloads = DownloadManager()
     let notifications = NotificationService()
     let isDemo: Bool
@@ -34,6 +35,7 @@ final class AppModel {
         let defaults = isDemo ? UserDefaults(suiteName: "com.twodayslate.GmailDesktop.demo")! : .standard
         self.defaults = defaults
         settings = AppSettings(defaults: defaults)
+        safariExtension = SafariExtensionManager(defaults: defaults)
         let stored = defaults.data(forKey: "accounts").flatMap { try? JSONDecoder().decode([MailAccount].self, from: $0) } ?? []
         let initialAccounts = isDemo ? [MailAccount(name: "Demo Account")] : (stored.isEmpty ? [MailAccount(name: "Personal")] : stored)
         accounts = initialAccounts
@@ -41,6 +43,7 @@ final class AppModel {
         downloads.model = self
         notifications.model = self
         settings.didChange = { [weak self] in self?.applySettings() }
+        safariExtension.didChange = { [weak self] in self?.applyExtensions() }
         if !isDemo { persistAccounts() }
     }
 
@@ -54,12 +57,15 @@ final class AppModel {
         started = true
         notifications.start()
         for account in accounts { sessions[account.id] = MailSession(account: account, model: self, demo: isDemo) }
+        activeSession?.extensionHost.setActive(true)
         applySettings()
         refreshSystemStatus()
     }
     func selectAccount(_ id: UUID) {
         guard accounts.contains(where: { $0.id == id }) else { return }
+        if id != selectedAccountID { activeSession?.extensionHost.setActive(false) }
         selectedAccountID = id
+        activeSession?.extensionHost.setActive(true)
         if !isDemo { defaults.set(id.uuidString, forKey: "selectedAccountID") }
     }
     func addAccount(name: String) {
@@ -67,6 +73,7 @@ final class AppModel {
         let account = MailAccount(name: trimmed.isEmpty ? String(localized: "Account \(accounts.count + 1)") : String(trimmed.prefix(80)))
         accounts.append(account)
         sessions[account.id] = MailSession(account: account, model: self, demo: isDemo)
+        applyExtensions()
         selectAccount(account.id)
         persistAccounts()
     }
@@ -80,6 +87,7 @@ final class AppModel {
         guard accounts.count > 1, let session = sessions[id] else { return }
         // Called only after the account settings confirmation. Erase cookies and
         // web storage through the supported WebKit API, then discard the profile.
+        await session.extensionHost.removeStoredData()
         await session.webView.configuration.websiteDataStore.removeData(ofTypes: WKWebsiteDataStore.allWebsiteDataTypes(), modifiedSince: .distantPast)
         session.stop()
         sessions.removeValue(forKey: id)
@@ -105,10 +113,22 @@ final class AppModel {
         else { openMailWindow?() }
     }
     func showPasswordHelp() {
+        if let host = activeSession?.extensionHost, host.isLoaded {
+            showMainWindow()
+            host.performAction()
+            return
+        }
         let targets = sessions.values.compactMap(\.signInWebView)
         passwordHelpTarget = targets.first(where: { $0.window?.isKeyWindow == true }) ?? activeSession?.signInWebView
         showMainWindow()
         showingPasswordHelp = true
+    }
+    func applyExtensions() {
+        let extensionToLoad = safariExtension.isEnabled && !isDemo ? safariExtension.webExtension : nil
+        for session in sessions.values {
+            do { try session.extensionHost.load(extensionToLoad) }
+            catch { presentError(error.localizedDescription) }
+        }
     }
     func restoreSignInFocus() {
         guard let target = passwordHelpTarget else { return }
@@ -144,6 +164,7 @@ final class AppModel {
             isDefaultMailClient = current.standardizedFileURL == Bundle.main.bundleURL.standardizedFileURL
         } else { isDefaultMailClient = false }
         Task { await notifications.refreshPermission() }
+        if !isDemo { Task { await safariExtension.refresh() } }
     }
     func makeDefaultMailClient() {
         Task {

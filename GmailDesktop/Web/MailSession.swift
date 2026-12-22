@@ -6,6 +6,7 @@ import WebKit
 final class MailSession: NSObject, WKNavigationDelegate, WKUIDelegate, NSWindowDelegate {
     let accountID: UUID
     let webView: WKWebView
+    let extensionHost: SafariExtensionHost
     var title = "Gmail"
     var isLoading = false
     var progress = 0.0
@@ -25,11 +26,15 @@ final class MailSession: NSObject, WKNavigationDelegate, WKUIDelegate, NSWindowD
         isDemo = demo
         let configuration = WKWebViewConfiguration()
         configuration.websiteDataStore = demo ? .nonPersistent() : WKWebsiteDataStore(forIdentifier: account.id)
+        extensionHost = SafariExtensionHost(profileID: account.id, websiteDataStore: configuration.websiteDataStore, persistent: !demo)
+        configuration.webExtensionController = extensionHost.controller
         configuration.preferences.javaScriptCanOpenWindowsAutomatically = false
         configuration.applicationNameForUserAgent = "GmailDesktop/1.0"
         GDAdaptiveAppearance.apply(to: configuration.preferences, enabled: model.settings.appearance == .adaptive)
         webView = WKWebView(frame: .zero, configuration: configuration)
         super.init()
+        extensionHost.activateAccount = { [weak model] in model?.selectAccount(account.id) }
+        extensionHost.register(webView, main: true)
         webView.navigationDelegate = self
         webView.uiDelegate = self
         webView.allowsBackForwardNavigationGestures = true
@@ -210,10 +215,12 @@ final class MailSession: NSObject, WKNavigationDelegate, WKUIDelegate, NSWindowD
         window.center()
         window.makeKeyAndOrderFront(nil)
         popupWindows.append(window)
+        extensionHost.register(popup)
         return popup
     }
     func windowWillClose(_ notification: Notification) {
         guard let window = notification.object as? NSWindow else { return }
+        if let view = window.contentView?.subviews.compactMap({ $0 as? WKWebView }).first { extensionHost.unregister(view) }
         popupWindows.removeAll { $0 === window }
     }
     func webViewDidClose(_ webView: WKWebView) {
@@ -257,6 +264,7 @@ final class MailSession: NSObject, WKNavigationDelegate, WKUIDelegate, NSWindowD
     }
 
     func stop() {
+        extensionHost.stop()
         webView.stopLoading()
         webView.navigationDelegate = nil
         webView.uiDelegate = nil

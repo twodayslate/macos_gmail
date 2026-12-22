@@ -25,6 +25,7 @@ The disabled variant excludes the private preference and reports its absence in 
 - Add Account creates a separate WebKit data store. Removing an account requires confirmation and clears its local website data.
 - Notifications, launch at login, and preferred download folders require a user action. Camera/microphone access uses macOS and WebKit prompts when requested by Gmail/Meet.
 - No app lock or opacity setting is included.
+- Settings → Extensions can load the installed 1Password for Safari web extension using public `WKWebExtension` / `WKWebExtensionController` APIs. Required permissions are granted only after the user enables it. Its popup, background, content scripts, and native messages are managed by WebKit. The original signed `.appex` is used without copying or re-signing it; it is not part of this app's distribution. When absent, the install button opens the official Mac App Store listing. Apple/1Password installation, account, and trust prompts remain with their respective apps. Independently assess extension hosting and its installation flow for the intended distribution channel.
 
 ## Before distribution
 
